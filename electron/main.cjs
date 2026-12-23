@@ -86,18 +86,29 @@ ipcMain.handle('limpar', async (evento, caminhos) => {
     if (response !== 1) return []
 
     const removidos = []
+    let bytes = 0
     for (const caminho of validos) {
         try {
             const info = await fs.lstat(caminho)
             if (info.isFile() && Date.now() - info.mtimeMs > SETE_DIAS) {
                 await shell.trashItem(caminho)
                 removidos.push(caminho)
+                bytes += info.size
             }
         } catch {
             // em uso ou bloqueado: deixa como está
         }
     }
-    return removidos
+      if (removidos.length > 0) {
+    try {
+      const historico = await lerHistorico()
+      historico.push({ data: Date.now(), quantidade: removidos.length, bytes })
+      await fs.writeFile(arquivoHistorico(), JSON.stringify(historico))
+    } catch {
+      // se não salvar o histórico, a limpeza continua valendo
+    }
+  }
+  return removidos
 })
 
 function criarJanela() {
@@ -119,3 +130,17 @@ app.on('window-all-closed', () => app.quit())
 ipcMain.handle('mostrar', (evento, caminho) => {
   if (permitidos.has(caminho)) shell.showItemInFolder(caminho)
 })
+
+function arquivoHistorico() {
+  return path.join(app.getPath('userData'), 'historico.json')
+}
+
+async function lerHistorico() {
+  try {
+    return JSON.parse(await fs.readFile(arquivoHistorico(), 'utf8'))
+  } catch {
+    return [] // ainda não existe
+  }
+}
+
+ipcMain.handle('historico', lerHistorico)

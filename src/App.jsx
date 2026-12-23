@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 function emMB(bytes) {
   return (bytes / 1024 / 1024).toFixed(1)
@@ -8,6 +8,11 @@ function App() {
   const [mensagem, setMensagem] = useState('Pronto para analisar')
   const [arquivos, setArquivos] = useState([])
   const [marcados, setMarcados] = useState([])
+  const [historico, setHistorico] = useState([])
+
+  useEffect(() => {
+    window.limpador.historico().then(setHistorico)
+  }, [])
   const [ocupado, setOcupado] = useState(false)
 
   const todosMarcados = arquivos.length > 0 && marcados.length === arquivos.length
@@ -35,6 +40,7 @@ function App() {
   async function limpar() {
     setOcupado(true)
     setMensagem('Limpando, aguarde...')
+    setHistorico(await window.limpador.historico())
     try {
       const removidos = await window.limpador.limpar(marcados)
       setArquivos(arquivos.filter((a) => !removidos.includes(a.caminho)))
@@ -72,7 +78,7 @@ function App() {
 
   return (
     <main>
-      <h1>Meu Limpador</h1>
+      <h1>CleanDev</h1>
       <p>{mensagem}</p>
 
       <button onClick={analisar} disabled={ocupado}>
@@ -122,6 +128,13 @@ function App() {
           </li>
         ))}
       </ul>
+            <h2>Histórico</h2>
+      <p>Total enviado para a lixeira: {emMB(historico.reduce((s, h) => s + h.bytes, 0))} MB</p>
+      {historico.slice(-5).reverse().map((h) => (
+        <p key={h.data}>
+          {new Date(h.data).toLocaleString('pt-BR')}: {h.quantidade} arquivo(s), {emMB(h.bytes)} MB
+        </p>
+      ))}
     </main>
   )
 }

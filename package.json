@@ -1,13 +1,13 @@
 {
-  "name": "meu-limpador",
+  "name": "cleandev",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "main": "electron/main.cjs",
 
   "build": {
-  "appId": "com.meulimpador.app",
-  "productName": "Meu Limpador",
+  "appId": "com.cleandev.app",
+  "productName": "CleanDev",
   "files": ["dist/**", "electron/**"],
   "directories": { "output": "release" }
 },
