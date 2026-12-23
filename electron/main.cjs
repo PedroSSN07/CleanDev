@@ -48,6 +48,14 @@ const LOCAIS = [
     ),
     filtro: (nome) => nome.startsWith('f_'),
   },
+    {
+    categoria: 'Cache do Edge',
+    pasta: path.join(
+      process.env.LOCALAPPDATA,
+      'Microsoft', 'Edge', 'User Data', 'Default', 'Cache', 'Cache_Data'
+    ),
+    filtro: (nome) => nome.startsWith('f_'),
+  },
 ]
 
 ipcMain.handle('analisar', async () => {
