@@ -1,0 +1,113 @@
+const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron')
+const fs = require('fs/promises')
+const path = require('path')
+
+const SETE_DIAS = 7 * 24 * 60 * 60 * 1000
+
+async function analisarPasta(pasta) {
+    let encontrados = []
+    let itens
+    try {
+        itens = await fs.readdir(pasta, { withFileTypes: true })
+    } catch {
+        return [] // sem permissão: ignora
+    }
+
+    for (const item of itens) {
+        const caminho = path.join(pasta, item.name)
+        if (item.isDirectory()) {
+            encontrados = encontrados.concat(await analisarPasta(caminho))
+        } else if (item.isFile()) {
+            try {
+                const info = await fs.stat(caminho)
+                if (Date.now() - info.mtimeMs > SETE_DIAS) {
+                    encontrados.push({
+                        caminho,
+                        nome: item.name,
+                        tamanho: info.size,
+                        data: info.mtimeMs,
+                    })
+                }
+            } catch {
+                // arquivo sumiu ou está bloqueado: ignora
+            }
+        }
+    }
+    return encontrados
+}
+
+let permitidos = new Set() // só o que a última análise encontrou
+
+const LOCAIS = [
+  { categoria: 'Temporários', pasta: app.getPath('temp') },
+  {
+    categoria: 'Cache do Chrome',
+    pasta: path.join(
+      process.env.LOCALAPPDATA,
+      'Google', 'Chrome', 'User Data', 'Default', 'Cache', 'Cache_Data'
+    ),
+    filtro: (nome) => nome.startsWith('f_'),
+  },
+]
+
+ipcMain.handle('analisar', async () => {
+  const lista = []
+  for (const local of LOCAIS) {
+    const achados = await analisarPasta(local.pasta)
+    for (const a of achados) {
+      if (!local.filtro || local.filtro(a.nome)) {
+        lista.push({ ...a, categoria: local.categoria })
+      }
+    }
+  }
+  permitidos = new Set(lista.map((a) => a.caminho))
+  return lista
+})
+
+ipcMain.handle('limpar', async (evento, caminhos) => {
+    const validos = caminhos.filter((c) => permitidos.has(c))
+    if (validos.length === 0) return []
+
+    const { response } = await dialog.showMessageBox({
+        type: 'warning',
+        message: `Mandar ${validos.length} arquivo(s) para a lixeira?`,
+        buttons: ['Cancelar', 'Mandar para a lixeira'],
+        defaultId: 0,
+        cancelId: 0,
+    })
+    if (response !== 1) return []
+
+    const removidos = []
+    for (const caminho of validos) {
+        try {
+            const info = await fs.lstat(caminho)
+            if (info.isFile() && Date.now() - info.mtimeMs > SETE_DIAS) {
+                await shell.trashItem(caminho)
+                removidos.push(caminho)
+            }
+        } catch {
+            // em uso ou bloqueado: deixa como está
+        }
+    }
+    return removidos
+})
+
+function criarJanela() {
+    const janela = new BrowserWindow({
+        width: 900,
+        height: 600,
+        webPreferences: { preload: path.join(__dirname, 'preload.cjs') },
+    })
+      if (app.isPackaged) {
+    janela.loadFile(path.join(__dirname, '../dist/index.html'))
+  } else {
+    janela.loadURL('http://localhost:5173')
+  }
+}
+
+app.whenReady().then(criarJanela)
+app.on('window-all-closed', () => app.quit())
+
+ipcMain.handle('mostrar', (evento, caminho) => {
+  if (permitidos.has(caminho)) shell.showItemInFolder(caminho)
+})
