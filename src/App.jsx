@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react'
 import ArquivosGrandes from './ArquivosGrandes'
+import BarraProgresso from './BarraProgresso'
+import { formatar } from './formatar'
 import icone from './assets/icon.png'
 
-const ABAS = ['Limpeza', 'Arquivos grandes', 'Histórico']
-
-function emMB(bytes) {
-  return (bytes / 1024 / 1024).toFixed(1)
-}
+const ABAS = ['Limpeza', 'Arquivos grandes', 'Histórico', 'Ferramentas']
 
 function App() {
   const [aba, setAba] = useState('Limpeza')
@@ -22,62 +20,60 @@ function App() {
   }, [])
 
   const conjunto = new Set(marcados)
-  const todosMarcados = arquivos.length > 0 && marcados.length === arquivos.length
+  const todos = arquivos.length > 0 && marcados.length === arquivos.length
   const resumo = {}
   let tamanhoMarcado = 0
   for (const a of arquivos) {
     resumo[a.categoria] = (resumo[a.categoria] || 0) + a.tamanho
     if (conjunto.has(a.caminho)) tamanhoMarcado += a.tamanho
   }
+  const totalHistorico = historico.reduce((s, h) => s + h.bytes, 0)
 
-  async function analisar() {
+  async function executar(aviso, tarefa) {
     setOcupado(true)
-    setMensagem('Analisando, aguarde...')
+    setMensagem(aviso)
     try {
-      const lista = await window.limpador.analisar(dias)
-      lista.sort((a, b) => b.tamanho - a.tamanho)
-      const total = lista.reduce((s, a) => s + a.tamanho, 0)
-      setArquivos(lista)
-      setMarcados([])
-      setMensagem(`${lista.length} arquivos, ${emMB(total)} MB`)
+      await tarefa()
     } catch {
-      setMensagem('Não foi possível analisar')
+      setMensagem('Algo deu errado. Tente de novo.')
     } finally {
       setOcupado(false)
     }
   }
 
-  async function limpar() {
-    setOcupado(true)
-    setMensagem('Limpando, aguarde...')
-    try {
+  const analisar = () =>
+    executar('Analisando...', async () => {
+      const lista = await window.limpador.analisar(dias)
+      lista.sort((a, b) => b.tamanho - a.tamanho)
+      setArquivos(lista)
+      setMarcados([])
+      const total = lista.reduce((s, a) => s + a.tamanho, 0)
+      setMensagem(`${lista.length} arquivos, ${formatar(total)}`)
+    })
+
+  const limpar = () =>
+    executar('Limpando...', async () => {
       const removidos = new Set(await window.limpador.limpar(marcados))
       setArquivos(arquivos.filter((a) => !removidos.has(a.caminho)))
       setMarcados([])
       setMensagem(`${removidos.size} arquivo(s) enviados para a lixeira`)
       setHistorico(await window.limpador.historico())
-    } catch {
-      setMensagem('Não foi possível limpar')
-    } finally {
-      setOcupado(false)
-    }
-  }
+    })
 
-  async function esvaziarLixeira() {
-    setOcupado(true)
-    const resultado = await window.limpador.esvaziar()
-    if (resultado === 'ok') setMensagem('Lixeira esvaziada')
-    if (resultado === 'erro') setMensagem('Não foi possível esvaziar (ou já está vazia)')
-    setOcupado(false)
-  }
+  const esvaziar = () =>
+    executar('Aguardando...', async () => {
+      const r = await window.limpador.esvaziar()
+      if (r === 'ok') setMensagem('Lixeira esvaziada')
+      else if (r === 'erro') setMensagem('Não foi possível esvaziar (ou já está vazia)')
+      else setMensagem('Cancelado')
+    })
 
-  function marcar(caminho) {
+  const marcar = (caminho) =>
     setMarcados(
       conjunto.has(caminho)
         ? marcados.filter((c) => c !== caminho)
         : [...marcados, caminho]
     )
-  }
 
   return (
     <main>
@@ -98,70 +94,63 @@ function App() {
         ))}
       </nav>
 
+      {(aba === 'Limpeza' || aba === 'Ferramentas') && (
+        <>
+          <p className="status">{mensagem}</p>
+          {ocupado && <BarraProgresso />}
+        </>
+      )}
+
       <div hidden={aba !== 'Limpeza'}>
-        <p className="status">{mensagem}</p>
-
-        <label>
-          Arquivos com mais de{' '}
-          <select
-            value={dias}
-            disabled={ocupado}
-            onChange={(e) => {
-              setDias(Number(e.target.value))
-              setArquivos([])
-              setMarcados([])
-              setMensagem('Clique em Analisar')
-            }}
-          >
-            <option value={7}>7 dias</option>
-            <option value={15}>15 dias</option>
-            <option value={30}>30 dias</option>
-          </select>
-        </label>
-
-        <div className="acoes">
-          <button onClick={esvaziarLixeira} disabled={ocupado}>
-            Esvaziar lixeira
-          </button>
-          <button onClick={() => window.limpador.armazenamento()}>
-            Armazenamento do Windows
-          </button>
-          <button onClick={analisar} disabled={ocupado}>Analisar</button>
-          <button
-            disabled={ocupado || arquivos.length === 0}
-            onClick={() => setMarcados(todosMarcados ? [] : arquivos.map((a) => a.caminho))}
-          >
-            {todosMarcados ? 'Desmarcar todos' : 'Marcar todos'}
-          </button>
-          <button onClick={limpar} disabled={ocupado || marcados.length === 0}>
-            Limpar {marcados.length} ({emMB(tamanhoMarcado)} MB)
+        <div className="linha">
+          <label>
+            Mais de{' '}
+            <select
+              value={dias}
+              disabled={ocupado}
+              onChange={(e) => {
+                setDias(Number(e.target.value))
+                setArquivos([])
+                setMarcados([])
+                setMensagem('Clique em Analisar')
+              }}
+            >
+              <option value={7}>7 dias</option>
+              <option value={15}>15 dias</option>
+              <option value={30}>30 dias</option>
+            </select>
+          </label>
+          <button className="principal" onClick={analisar} disabled={ocupado}>
+            Analisar
           </button>
         </div>
 
-        {Object.entries(resumo).map(([categoria, tamanho]) => (
-          <p key={categoria}>
-            {categoria}: {emMB(tamanho)} MB{' '}
+        <div className="cartoes">
+          {Object.entries(resumo).map(([categoria, tamanho]) => (
             <button
+              key={categoria}
               disabled={ocupado}
+              title="Marcar só esta categoria"
               onClick={() =>
                 setMarcados(
                   arquivos.filter((a) => a.categoria === categoria).map((a) => a.caminho)
                 )
               }
             >
-              Marcar só esta
+              {categoria}
+              <strong>{formatar(tamanho)}</strong>
             </button>
-          </p>
-        ))}
+          ))}
+        </div>
 
         {arquivos.length > 200 && (
-          <p>Mostrando os 200 maiores de {arquivos.length}. Marcar inclui todos.</p>
+          <small>Mostrando os 200 maiores de {arquivos.length}. Marcar inclui todos.</small>
         )}
 
         <ul>
           {arquivos.slice(0, 200).map((a) => (
             <li key={a.caminho}>
-              <label className="item">
+              <label className="item" title={a.caminho}>
                 <input
                   type="checkbox"
                   disabled={ocupado}
@@ -172,17 +161,32 @@ function App() {
                   <strong>{a.nome}</strong>
                   <small>
                     {a.categoria}, {new Date(a.data).toLocaleDateString('pt-BR')},{' '}
-                    {(a.tamanho / 1024).toFixed(0)} KB
+                    {formatar(a.tamanho)}
                   </small>
-                  <small>{a.caminho}</small>
                 </div>
               </label>
-              <button onClick={() => window.limpador.mostrar(a.caminho)}>
-                Mostrar na pasta
-              </button>
+              <button onClick={() => window.limpador.mostrar(a.caminho)}>Abrir pasta</button>
             </li>
           ))}
         </ul>
+
+        {arquivos.length > 0 && (
+          <div className="linha rodape">
+            <button
+              disabled={ocupado}
+              onClick={() => setMarcados(todos ? [] : arquivos.map((a) => a.caminho))}
+            >
+              {todos ? 'Desmarcar todos' : 'Marcar todos'}
+            </button>
+            <button
+              className="principal"
+              onClick={limpar}
+              disabled={ocupado || marcados.length === 0}
+            >
+              Limpar {marcados.length} ({formatar(tamanhoMarcado)})
+            </button>
+          </div>
+        )}
       </div>
 
       <div hidden={aba !== 'Arquivos grandes'}>
@@ -190,14 +194,24 @@ function App() {
       </div>
 
       <div hidden={aba !== 'Histórico'}>
-        <p className="status">
-          Total enviado para a lixeira: {emMB(historico.reduce((s, h) => s + h.bytes, 0))} MB
-        </p>
+        <p className="status">Total: {formatar(totalHistorico)}</p>
         {historico.slice(-20).reverse().map((h) => (
           <p key={h.data}>
-            {new Date(h.data).toLocaleString('pt-BR')}: {h.quantidade} arquivo(s), {emMB(h.bytes)} MB
+            {new Date(h.data).toLocaleString('pt-BR')}: {h.quantidade} arquivo(s),{' '}
+            {formatar(h.bytes)}
           </p>
         ))}
+      </div>
+
+      <div hidden={aba !== 'Ferramentas'}>
+        <div className="linha">
+          <button onClick={() => window.limpador.armazenamento()}>
+            Armazenamento do Windows
+          </button>
+          <button onClick={esvaziar} disabled={ocupado}>
+            Esvaziar lixeira
+          </button>
+        </div>
       </div>
     </main>
   )

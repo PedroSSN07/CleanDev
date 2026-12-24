@@ -9,22 +9,70 @@
 
 body {
   margin: 0;
-  padding: 24px;
-  font-family: 'Segoe UI', sans-serif;
+  padding: 20px;
+  font: 14px 'Segoe UI', sans-serif;
   color: var(--texto);
   background: var(--fundo) radial-gradient(#182a2d 2px, transparent 2px) 0 0 / 22px 22px;
 }
 
-header { display: flex; align-items: center; gap: 14px; }
-header img { width: 56px; height: 56px; }
+main {
+  max-width: 760px;
+  margin: 0 auto;
+}
 
-h1, h2, .status {
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+header img {
+  width: 48px;
+  height: 48px;
+  animation: pulsar 2.5s ease-in-out infinite;
+}
+
+h1,
+h2,
+.status {
   font-family: 'Doto', monospace;
   font-weight: 900;
   color: var(--verde);
 }
 
-.status { font-size: 1.4rem; }
+.status {
+  font-size: 1.3rem;
+  text-align: center;
+}
+
+button,
+select {
+  padding: 8px 14px;
+  border: 1px solid #2df5af66;
+  border-radius: 6px;
+  background: var(--painel);
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 0 12px #2df5af66;
+}
+
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.principal,
+.aba.ativa {
+  background: var(--verde);
+  color: var(--fundo);
+  font-weight: 700;
+}
 
 nav {
   display: flex;
@@ -32,34 +80,171 @@ nav {
   border-bottom: 2px solid var(--painel);
 }
 
-button, select {
-  padding: 9px 16px;
-  border: 1px solid var(--verde);
-  border-radius: 8px;
+.aba {
+  border-color: transparent;
+  border-radius: 6px 6px 0 0;
+}
+
+.linha {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.rodape {
+  position: sticky;
+  bottom: 0;
+  padding: 12px;
+  background: var(--fundo);
+  border-top: 2px solid var(--painel);
+}
+
+.cartoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.cartoes button {
+  text-align: left;
+  font-size: 12px;
+}
+
+.cartoes strong {
+  display: block;
+  font-size: 16px;
+  color: var(--verde);
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  margin-bottom: 4px;
+  padding: 6px 10px;
+  border-radius: 6px;
   background: var(--painel);
-  color: var(--texto);
-  font: inherit;
+  font-size: 13px;
+  word-break: break-all;
+  animation: surgir 0.35s ease-out;
+}
+
+li:has(.item) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.item {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
   cursor: pointer;
 }
 
-button:hover:not(:disabled) { box-shadow: 0 0 12px #2df5af88; }
-button:disabled { opacity: 0.35; cursor: default; }
-
-.aba { border-color: transparent; border-radius: 8px 8px 0 0; }
-.aba.ativa { background: var(--verde); color: var(--fundo); font-weight: 700; }
-
-.acoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
-
-ul { padding: 0; list-style: none; }
-
-li {
-  margin-bottom: 8px;
-  padding: 12px;
-  border-radius: 8px;
-  background: var(--painel);
-  word-break: break-all;
+li button {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  font-size: 12px;
 }
 
-.item { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; cursor: pointer; }
-input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--verde); }
-small { display: block; color: var(--suave); }
+input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--verde);
+}
+
+small {
+  display: block;
+  font-size: 11px;
+  color: var(--suave);
+}
+
+.carregando {
+  max-width: 420px;
+  margin: 14px auto;
+  text-align: center;
+}
+
+.carregando p {
+  margin: 6px 0;
+  font: 900 13px 'Doto', monospace;
+  letter-spacing: 3px;
+  color: var(--verde);
+}
+
+.barra {
+  height: 22px;
+  overflow: hidden;
+  background: repeating-linear-gradient(90deg, #17352f 0 5px, transparent 5px 9px);
+}
+
+.barra div {
+  height: 100%;
+  transition: width 0.3s;
+  background: repeating-linear-gradient(90deg, var(--verde) 0 5px, transparent 5px 9px);
+  filter: drop-shadow(0 0 4px var(--verde));
+}
+
+.esperando div {
+  animation: deslizar 1.2s ease-in-out infinite alternate;
+}
+
+main>div:not([hidden]) {
+  animation: surgir 0.35s ease-out;
+}
+
+@keyframes deslizar {
+  to {
+    transform: translateX(233%);
+  }
+}
+
+@keyframes pulsar {
+  50% {
+    filter: drop-shadow(0 0 10px var(--verde));
+  }
+}
+
+@keyframes surgir {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* fonte do app */
+body,
+h1,
+h2,
+.status,
+.carregando p {
+  font-family: 'Chakra Petch', 'Segoe UI', sans-serif;
+}
+
+h1,
+h2,
+.status {
+  font-weight: 700;
+}
+
+.carregando p {
+  font-weight: 600;
+}
+
+strong {
+  font-weight: 600;
+}

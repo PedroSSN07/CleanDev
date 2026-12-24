@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron')
+const { app, BrowserWindow, ipcMain, shell, dialog, Menu } = require('electron')
 const fs = require('fs/promises')
 const path = require('path')
 
@@ -89,7 +89,9 @@ async function montarLocais() {
 ipcMain.handle('analisar', async (evento, dias) => {
     idadeMinima = Math.max(7, Number(dias) || 7) * UM_DIA
     const lista = []
-    for (const local of await montarLocais()) {
+    const locais = await montarLocais()
+    for (const [i, local] of locais.entries()) {
+        evento.sender.send('progresso', Math.round(((i + 1) / locais.length) * 100))
         const achados = await analisarPasta(local.pasta)
         for (const a of achados) {
             if (!local.filtro || local.filtro(a.nome)) {
@@ -116,7 +118,8 @@ ipcMain.handle('limpar', async (evento, caminhos) => {
 
     const removidos = []
     let bytes = 0
-    for (const caminho of validos) {
+    for (const [i, caminho] of validos.entries()) {
+        evento.sender.send('progresso', Math.round(((i + 1) / validos.length) * 100))
         try {
             const info = await fs.lstat(caminho)
             if (info.isFile() && Date.now() - info.mtimeMs > SETE_DIAS) {
@@ -152,6 +155,8 @@ function criarJanela() {
         janela.loadURL('http://localhost:5173')
     }
 }
+
+Menu.setApplicationMenu(null)
 
 app.whenReady().then(criarJanela)
 app.on('window-all-closed', () => app.quit())
