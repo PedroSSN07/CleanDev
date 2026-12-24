@@ -1,48 +1,65 @@
+:root {
+  --fundo: #0a1618;
+  --painel: #132427;
+  --verde: #2df5af;
+  --texto: #e6fff5;
+  --suave: #8fb3ab;
+  color-scheme: dark;
+}
+
 body {
   margin: 0;
   padding: 24px;
   font-family: 'Segoe UI', sans-serif;
-  background: #0f172a;
-  color: #e2e8f0;
+  color: var(--texto);
+  background: var(--fundo) radial-gradient(#182a2d 2px, transparent 2px) 0 0 / 22px 22px;
 }
 
-button {
-  margin-right: 8px;
-  padding: 10px 18px;
-  border: 0;
+header { display: flex; align-items: center; gap: 14px; }
+header img { width: 56px; height: 56px; }
+
+h1, h2, .status {
+  font-family: 'Doto', monospace;
+  font-weight: 900;
+  color: var(--verde);
+}
+
+.status { font-size: 1.4rem; }
+
+nav {
+  display: flex;
+  gap: 4px;
+  border-bottom: 2px solid var(--painel);
+}
+
+button, select {
+  padding: 9px 16px;
+  border: 1px solid var(--verde);
   border-radius: 8px;
-  background: #38bdf8;
-  color: #0f172a;
-  font-weight: 600;
+  background: var(--painel);
+  color: var(--texto);
+  font: inherit;
   cursor: pointer;
 }
 
-button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
+button:hover:not(:disabled) { box-shadow: 0 0 12px #2df5af88; }
+button:disabled { opacity: 0.35; cursor: default; }
 
-ul {
-  padding: 0;
-  list-style: none;
-}
+.aba { border-color: transparent; border-radius: 8px 8px 0 0; }
+.aba.ativa { background: var(--verde); color: var(--fundo); font-weight: 700; }
+
+.acoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+
+ul { padding: 0; list-style: none; }
 
 li {
-  margin-bottom: 6px;
-  padding: 8px 12px;
-  border-radius: 6px;
-  background: #1e293b;
+  margin-bottom: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--painel);
   word-break: break-all;
 }
 
-.item {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  cursor: pointer;
-}
-
-small {
-  display: block;
-  color: #94a3b8;
-}
+.item { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; cursor: pointer; }
+input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--verde); }
+small { display: block; color: var(--suave); }

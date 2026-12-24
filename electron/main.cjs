@@ -40,38 +40,56 @@ async function analisarPasta(pasta) {
 
 let permitidos = new Set() // só o que a última análise encontrou
 
-const LOCAIS = [
-    { categoria: 'Temporários', pasta: app.getPath('temp') },
-    {
-        categoria: 'Cache do Chrome',
-        pasta: path.join(
-            process.env.LOCALAPPDATA,
-            'Google', 'Chrome', 'User Data', 'Default', 'Cache', 'Cache_Data'
-        ),
-        filtro: (nome) => nome.startsWith('f_'),
-    },
-    {
-        categoria: 'Cache do Edge',
-        pasta: path.join(
-            process.env.LOCALAPPDATA,
-            'Microsoft', 'Edge', 'User Data', 'Default', 'Cache', 'Cache_Data'
-        ),
-        filtro: (nome) => nome.startsWith('f_'),
-    },
-    {
-        categoria: 'Cache do npm',
-        pasta: path.join(process.env.LOCALAPPDATA, 'npm-cache', '_cacache'),
-    },
-    {
-        categoria: 'Relatórios de falhas',
-        pasta: path.join(process.env.LOCALAPPDATA, 'CrashDumps'),
-    },
-]
+async function listarPastas(pasta) {
+    try {
+        const itens = await fs.readdir(pasta, { withFileTypes: true })
+        return itens.filter((i) => i.isDirectory()).map((i) => i.name)
+    } catch {
+        return [] // o programa não está instalado
+    }
+}
+
+async function montarLocais() {
+    const local = process.env.LOCALAPPDATA
+    const locais = [
+        { categoria: 'Temporários', pasta: app.getPath('temp') },
+        { categoria: 'Cache do npm', pasta: path.join(local, 'npm-cache', '_cacache') },
+        { categoria: 'Relatórios de falhas', pasta: path.join(local, 'CrashDumps') },
+        { categoria: 'Relatórios de erro do Windows', pasta: path.join(local, 'Microsoft', 'Windows', 'WER') },
+        { categoria: 'Cache gráfico (DirectX)', pasta: path.join(local, 'D3DSCache') },
+    ]
+
+    const navegadores = [
+        ['Cache do Chrome', path.join(local, 'Google', 'Chrome', 'User Data')],
+        ['Cache do Edge', path.join(local, 'Microsoft', 'Edge', 'User Data')],
+    ]
+    for (const [categoria, base] of navegadores) {
+        for (const perfil of await listarPastas(base)) {
+            if (perfil === 'Default' || perfil.startsWith('Profile ')) {
+                locais.push({
+                    categoria,
+                    pasta: path.join(base, perfil, 'Cache', 'Cache_Data'),
+                    filtro: (nome) => nome.startsWith('f_'),
+                })
+            }
+        }
+    }
+
+    const firefox = path.join(local, 'Mozilla', 'Firefox', 'Profiles')
+    for (const perfil of await listarPastas(firefox)) {
+        locais.push({
+            categoria: 'Cache do Firefox',
+            pasta: path.join(firefox, perfil, 'cache2', 'entries'),
+        })
+    }
+
+    return locais
+}
 
 ipcMain.handle('analisar', async (evento, dias) => {
-  idadeMinima = Math.max(7, Number(dias) || 7) * UM_DIA
+    idadeMinima = Math.max(7, Number(dias) || 7) * UM_DIA
     const lista = []
-    for (const local of LOCAIS) {
+    for (const local of await montarLocais()) {
         const achados = await analisarPasta(local.pasta)
         for (const a of achados) {
             if (!local.filtro || local.filtro(a.nome)) {
@@ -193,4 +211,29 @@ ipcMain.handle('grandes', async () => {
     const maiores = lista.slice(0, 30)
     grandes = new Set(maiores.map((a) => a.caminho))
     return maiores
+})
+
+ipcMain.handle('armazenamento', () => shell.openExternal('ms-settings:storagesense'))
+
+const { execFile } = require('child_process')
+
+ipcMain.handle('esvaziar', async () => {
+    const { response } = await dialog.showMessageBox({
+        type: 'warning',
+        title: 'Esvaziar lixeira',
+        message: 'Tem certeza?',
+        detail: 'TODOS os itens da lixeira serão apagados para sempre.',
+        buttons: ['Cancelar', 'Esvaziar lixeira'],
+        defaultId: 0,
+        cancelId: 0,
+    })
+    if (response !== 1) return 'cancelado'
+
+    return new Promise((resolver) => {
+        execFile(
+            'powershell.exe',
+            ['-NoProfile', '-Command', 'Clear-RecycleBin -Force -ErrorAction Stop'],
+            (erro) => resolver(erro ? 'erro' : 'ok')
+        )
+    })
 })

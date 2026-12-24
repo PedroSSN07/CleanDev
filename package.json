@@ -1,16 +1,20 @@
 {
   "name": "cleandev",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "module",
   "main": "electron/main.cjs",
-
   "build": {
-  "appId": "com.cleandev.app",
-  "productName": "CleanDev",
-  "files": ["dist/**", "electron/**"],
-  "directories": { "output": "release" }
-},
+    "appId": "com.cleandev.app",
+    "productName": "CleanDev",
+    "files": [
+      "dist/**",
+      "electron/**"
+    ],
+    "directories": {
+      "output": "release"
+    }
+  },
   "scripts": {
     "dist": "vite build && electron-builder --win",
     "dev": "vite",
@@ -20,6 +24,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/doto": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
