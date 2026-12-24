@@ -56,6 +56,14 @@ const LOCAIS = [
     ),
     filtro: (nome) => nome.startsWith('f_'),
   },
+    {
+    categoria: 'Cache do npm',
+    pasta: path.join(process.env.LOCALAPPDATA, 'npm-cache', '_cacache'),
+  },
+  {
+    categoria: 'Relatórios de falhas',
+    pasta: path.join(process.env.LOCALAPPDATA, 'CrashDumps'),
+  },
 ]
 
 ipcMain.handle('analisar', async () => {

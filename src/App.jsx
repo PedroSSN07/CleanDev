@@ -16,8 +16,9 @@ function App() {
   const [ocupado, setOcupado] = useState(false)
 
   const todosMarcados = arquivos.length > 0 && marcados.length === arquivos.length
+    const conjunto = new Set(marcados)
   const tamanhoMarcado = arquivos
-    .filter((a) => marcados.includes(a.caminho))
+    .filter((a) => conjunto.has(a.caminho))
     .reduce((soma, a) => soma + a.tamanho, 0)
 
   async function analisar() {
@@ -102,8 +103,12 @@ function App() {
         ))}
       </div>
 
+      {arquivos.length > 200 && (
+        <p>Mostrando os 200 maiores de {arquivos.length} arquivos. Os botões de marcar incluem todos.</p>
+      )}
+
       <ul>
-        {arquivos.map((a) => (
+        {arquivos.slice(0, 200).map((a) => (
           <li key={a.caminho}>
             <label className="item">
               <input
