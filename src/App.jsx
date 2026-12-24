@@ -10,9 +10,10 @@ function App() {
   const [arquivos, setArquivos] = useState([])
   const [marcados, setMarcados] = useState([])
   const [historico, setHistorico] = useState([])
+  const [dias, setDias] = useState(7)
 
   useEffect(() => {
-    window.limpador.historico().then(setHistorico)
+    window.limpador.analisar(dias)
   }, [])
   const [ocupado, setOcupado] = useState(false)
 
@@ -82,6 +83,24 @@ function App() {
     <main>
       <h1>CleanDev</h1>
       <p>{mensagem}</p>
+
+            <label>
+        Arquivos com mais de{' '}
+        <select
+          value={dias}
+          disabled={ocupado}
+          onChange={(e) => {
+            setDias(Number(e.target.value))
+            setArquivos([])
+            setMarcados([])
+            setMensagem('Clique em Analisar')
+          }}
+        >
+          <option value={7}>7 dias</option>
+          <option value={15}>15 dias</option>
+          <option value={30}>30 dias</option>
+        </select>{' '}
+      </label>
 
       <button onClick={analisar} disabled={ocupado}>
         Analisar

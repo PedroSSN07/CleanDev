@@ -3,6 +3,8 @@ const fs = require('fs/promises')
 const path = require('path')
 
 const SETE_DIAS = 7 * 24 * 60 * 60 * 1000
+const UM_DIA = 24 * 60 * 60 * 1000
+let idadeMinima = SETE_DIAS
 
 async function analisarPasta(pasta) {
     let encontrados = []
@@ -20,7 +22,7 @@ async function analisarPasta(pasta) {
         } else if (item.isFile()) {
             try {
                 const info = await fs.stat(caminho)
-                if (Date.now() - info.mtimeMs > SETE_DIAS) {
+                if (Date.now() - info.mtimeMs > idadeMinima) {
                     encontrados.push({
                         caminho,
                         nome: item.name,
@@ -66,7 +68,8 @@ const LOCAIS = [
     },
 ]
 
-ipcMain.handle('analisar', async () => {
+ipcMain.handle('analisar', async (evento, dias) => {
+  idadeMinima = Math.max(7, Number(dias) || 7) * UM_DIA
     const lista = []
     for (const local of LOCAIS) {
         const achados = await analisarPasta(local.pasta)
