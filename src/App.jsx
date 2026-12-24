@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import ArquivosGrandes from './ArquivosGrandes'
 
 function emMB(bytes) {
   return (bytes / 1024 / 1024).toFixed(1)
@@ -16,7 +17,7 @@ function App() {
   const [ocupado, setOcupado] = useState(false)
 
   const todosMarcados = arquivos.length > 0 && marcados.length === arquivos.length
-    const conjunto = new Set(marcados)
+  const conjunto = new Set(marcados)
   const tamanhoMarcado = arquivos
     .filter((a) => conjunto.has(a.caminho))
     .reduce((soma, a) => soma + a.tamanho, 0)
@@ -133,13 +134,14 @@ function App() {
           </li>
         ))}
       </ul>
-            <h2>Histórico</h2>
+      <h2>Histórico</h2>
       <p>Total enviado para a lixeira: {emMB(historico.reduce((s, h) => s + h.bytes, 0))} MB</p>
       {historico.slice(-5).reverse().map((h) => (
         <p key={h.data}>
           {new Date(h.data).toLocaleString('pt-BR')}: {h.quantidade} arquivo(s), {emMB(h.bytes)} MB
         </p>
       ))}
+      <ArquivosGrandes />
     </main>
   )
 }

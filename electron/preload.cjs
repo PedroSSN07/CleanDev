@@ -5,4 +5,5 @@ contextBridge.exposeInMainWorld('limpador', {
   limpar: (caminhos) => ipcRenderer.invoke('limpar', caminhos),
   mostrar: (caminho) => ipcRenderer.invoke('mostrar', caminho),
   historico: () => ipcRenderer.invoke('historico'),
+  grandes: () => ipcRenderer.invoke('grandes'),
 })
